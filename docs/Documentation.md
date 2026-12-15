@@ -1,6 +1,6 @@
 # Uchuva CAD MCP - Plugin documentation
 
-**Version:** 1.8.4
+**Version:** 1.8.5
 
 Uchuva connects **AutoCAD** to AI assistants (**Claude Desktop**, **Cursor**, or any MCP-capable client). The assistant talks to a **Python MCP server**, which calls a **local HTTP API** inside AutoCAD (`localhost:8767`). The **active DWG** is the single source of truth.
 

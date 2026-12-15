@@ -4,7 +4,7 @@ version = "1.7.0"
 description = "MCP bridge for AI assistants and AutoCAD (Uchuva)"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.27.0,<2",
+    "mcp>=1.30.0,<2",
     "httpx>=0.27.0,<1",
     "pypdf>=5.0,<7",
 ]

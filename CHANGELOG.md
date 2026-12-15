@@ -1,14 +1,14 @@
 # Uchuva CAD MCP — Release history
 
 
+## v1.8.5 - 2026-12-15
+- Refreshed the server's Python packages (mcp 1.30.0 and every dependency): no known security advisories remain. Verified with the real MCP protocol and the full live test suite on AutoCAD.
+
+
 ## v1.8.4 - 2026-12-01
 - One Pro license key can now be activated on up to 5 of your computers (it was 1), matching the EULA. Clicking Activated shows how many activations are used, the last online check and how many days Pro works offline. The activation dialog explains the limit and how to move a key.
 
 
-
-
-## v1.8.3 - 2026-11-28
-- x
 
 
 ## v1.8.3 - 2026-11-21
