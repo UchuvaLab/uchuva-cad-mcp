@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.log
+license.dat
+license.json*
+bridge.token
+*.exe
+*.zip
+.env

@@ -1,0 +1,2118 @@
+{
+  "mcp_manifest_version": "1.0",
+  "app_model": "A",
+  "mcp_spec_version": "2025-11-25",
+  "server": {
+    "name": "uchuva-autocad",
+    "transport": "stdio"
+  },
+  "tools": [
+    {
+      "name": "autocad_health_check",
+      "description": "Checks whether the Uchuva CAD MCP plugin is loaded and the local bridge is reachable, and reports whether a license is activated.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_drawing_info",
+      "description": "Returns drawing metadata: file name and path, AutoCAD version, units, drawing limits, and layer/block counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include_entity_count": {
+            "type": "boolean",
+            "description": "If false, skips enumerating Model Space entities (much faster on large DWGs). The response entity_count field is then null. Default true.",
+            "default": true
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_layers",
+      "description": "Lists all layers in the drawing with color, linetype, lineweight, and visibility/lock/freeze state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_blocks",
+      "description": "Lists block definitions in the drawing, with entity counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include_entity_counts": {
+            "type": "boolean",
+            "description": "If false, omits counting entities inside each block (faster). Default true.",
+            "default": true
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_entity_summary",
+      "description": "Returns counts of drawing entities grouped by type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include_layer_breakdown": {
+            "type": "boolean",
+            "description": "If true, adds layer_count and layers (same shape as autocad_get_layers_summary) using one Model Space pass. Default false.",
+            "default": false
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_layers_summary",
+      "description": "Returns per-layer entity counts broken down by entity type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_block_attributes",
+      "description": "Returns the attribute (tag) definitions belonging to a block.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Exact block name to inspect (case-insensitive). Use autocad_get_blocks to list available blocks."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_block_reference_attributes",
+      "description": "Reads the current attribute values on one placed block instance.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_handle": {
+            "type": "string",
+            "description": "Hex handle of the block insert in Model Space."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_handle"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_entities",
+      "description": "Returns drawing entities (Model Space, or a layout's paper space) with optional filtering by layer, type, text, or block name, and pagination.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Filter by layer name (case-insensitive). Examples: '0', 'WALLS'. Omit for all layers."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter by entity type. Examples: 'Line', 'Circle', 'Arc', 'Polyline', 'DBText', 'MText', 'BlockReference', 'Dimension', 'Hatch'. Use autocad_get_entity_summary to see which types exist."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Keep entities whose text contains this substring (case-insensitive). Applies to DBText, MText, and block attributes."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Filter BlockReferences by block name (case-insensitive). Only applies to BlockReference entities."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum entities to return (default 50, max 500).",
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of matching entities to skip before returning results (pagination: offset 0 = first page, 50 = second page at limit 50). Ignored when after_handle is set.",
+            "default": 0
+          },
+          "after_handle": {
+            "type": "string",
+            "description": "Hex handle of the last entity from the previous page (must match the same filters). Returns the next 'limit' matches after that entity in model order. When set, offset is ignored."
+          },
+          "return_meta": {
+            "type": "boolean",
+            "description": "If true, response is an object with keys entities, has_more, and next_after_handle (for cursor paging). If false (default), response is a plain JSON array of entities.",
+            "default": false
+          },
+          "include_vertices": {
+            "type": "boolean",
+            "description": "If true, includes full vertex lists for Polyline and Polyline3d. Default false for compact responses. Enable for detailed geometry.",
+            "default": false
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_count_entities",
+      "description": "Counts drawing entities matching optional filters, without returning each one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Filter by layer name (case-insensitive)."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter by entity type. Examples: 'BlockReference', 'DBText', 'Line'."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Count entities whose text contains this value. Applies to DBText, MText, and block attributes."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Filter BlockReferences by block name (case-insensitive)."
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_select_entities",
+      "description": "Highlights entities in the AutoCAD UI so the user can review them visually.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hex handles to select (e.g. ['1A3F', '2B4C']). Taken from the 'handle' field in autocad_get_entities results."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Select all entities on this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Select only entities of this type. Examples: 'BlockReference', 'DBText', 'Line'."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Select only insertions of this block."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Select entities whose text contains this substring."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max entities in filter mode (default 1000).",
+            "default": 1000
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_clear_selection",
+      "description": "Clears the current selection in AutoCAD.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_entity_by_handle",
+      "description": "Returns full data for a single entity identified by its AutoCAD handle.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "Hex entity handle to fetch. Examples: '1A3F', '2B4C'."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_elements_for_comparison",
+      "description": "Exports entities in a normalized format for cross-referencing against another design application.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layers": {
+            "type": "string",
+            "description": "Comma-separated layer names to include. Example: 'M360_ROOM_TAGS,M360_DOOR_TAGS'. Omit to include all layers.",
+            "default": ""
+          },
+          "block_names": {
+            "type": "string",
+            "description": "Comma-separated block names to include (only applies to BlockReferences). Example: 'Room_Tag,Door_Tag'. Omit to include all blocks.",
+            "default": ""
+          },
+          "types": {
+            "type": "string",
+            "description": "Comma-separated entity types to include. Example: 'BlockReference,Polyline'. Omit to include BlockReferences and closed Polylines.",
+            "default": ""
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_export_csv",
+      "description": "[Pro] Exports drawing entities to a CSV file on the user's disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Exact layer name filter. Omit for all layers."
+          },
+          "type": {
+            "type": "string",
+            "description": "Entity type filter (e.g. 'Line', 'BlockReference'). Omit for all types."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Substring match on text/mtext content or block attribute values."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Exact block name filter (BlockReferences only)."
+          },
+          "include_vertices": {
+            "type": "boolean",
+            "description": "Include polyline vertex lists as a JSON-string column. Default false.",
+            "default": false
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Destination .csv path. Relative paths resolve under the user's Documents folder. Omit to auto-generate a timestamped file next to the open DWG (same folder, named after it) — or under Documents\\Uchuva Exports\\ if the drawing has never been saved."
+          },
+          "max_entities": {
+            "type": "integer",
+            "description": "Safety cap on rows exported (paginates internally). Default 5000.",
+            "default": 5000,
+            "minimum": 1
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_create_entity",
+      "description": "[Pro] Creates a new entity in the drawing (line, circle, arc, text, polyline, hatch, block insert, or dimension).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "line",
+              "circle",
+              "arc",
+              "text",
+              "mtext",
+              "polyline",
+              "hatch",
+              "block",
+              "aligned_dimension",
+              "linear_dimension"
+            ],
+            "description": "Entity type to create."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Target layer (created if missing). Omit to use current or '0' behavior."
+          },
+          "color_index": {
+            "type": "integer",
+            "description": "ACI color (1=red, 2=yellow, 3=green, 4=cyan, 5=blue, 6=magenta, 7=white/standard). Omit to inherit layer color.",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "x1": {
+            "type": "number",
+            "description": "[line] Start X. [*_dimension] First extension line origin X."
+          },
+          "y1": {
+            "type": "number",
+            "description": "[line] Start Y. [*_dimension] First extension line origin Y."
+          },
+          "x2": {
+            "type": "number",
+            "description": "[line] End X. [*_dimension] Second extension line origin X."
+          },
+          "y2": {
+            "type": "number",
+            "description": "[line] End Y. [*_dimension] Second extension line origin Y."
+          },
+          "dim_line_point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[*_dimension] Point [x,y] the dimension line passes through (controls offset and, for linear_dimension, which side text/arrows fall on)."
+          },
+          "cx": {
+            "type": "number",
+            "description": "[circle/arc] Center X."
+          },
+          "cy": {
+            "type": "number",
+            "description": "[circle/arc] Center Y."
+          },
+          "radius": {
+            "type": "number",
+            "description": "[circle/arc] Radius (> 0)."
+          },
+          "start_angle": {
+            "type": "number",
+            "description": "[arc] Start angle in degrees (0=east, 90=north, CCW)."
+          },
+          "end_angle": {
+            "type": "number",
+            "description": "[arc] End angle in degrees."
+          },
+          "x": {
+            "type": "number",
+            "description": "[text/mtext] Insertion X."
+          },
+          "y": {
+            "type": "number",
+            "description": "[text/mtext] Insertion Y."
+          },
+          "text": {
+            "type": "string",
+            "description": "[text/mtext] String content."
+          },
+          "height": {
+            "type": "number",
+            "description": "[text/mtext] Text height. Default 2.5.",
+            "default": 2.5
+          },
+          "rotation": {
+            "type": "number",
+            "description": "[text] Rotation in degrees. [linear_dimension] Dimension line angle, 0 = horizontal. Default 0.",
+            "default": 0
+          },
+          "width": {
+            "type": "number",
+            "description": "[mtext] Bounding width. 0 = no wrap limit.",
+            "default": 0
+          },
+          "vertices": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "[polyline] Vertex list: [[x1,y1], [x2,y2], ...]. [hatch] Boundary loop vertices (at least 3), implicitly closed."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "[polyline] True to close. Default false.",
+            "default": false
+          },
+          "pattern": {
+            "type": "string",
+            "description": "[hatch] AutoCAD predefined pattern name, e.g. 'SOLID' (filled), 'ANSI31' (diagonal lines), 'ANSI37', 'NET'. Default 'SOLID'.",
+            "default": "SOLID"
+          },
+          "pattern_scale": {
+            "type": "number",
+            "description": "[hatch] Pattern scale, ignored for SOLID. Default 1.0.",
+            "default": 1.0
+          },
+          "pattern_angle": {
+            "type": "number",
+            "description": "[hatch] Pattern angle in degrees, ignored for SOLID. Default 0.",
+            "default": 0
+          },
+          "block_name": {
+            "type": "string",
+            "description": "[block] Name of an existing block definition (see autocad_get_blocks)."
+          },
+          "scale": {
+            "type": "number",
+            "description": "[block] Uniform scale factor. Default 1.0.",
+            "default": 1.0
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "[block] Initial attribute values as tag → text. Tags not provided keep the block definition's default value. Unknown tags are reported in a warning."
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "entity_type"
+        ]
+      }
+    },
+    {
+      "name": "autocad_create_block_definition",
+      "description": "[Pro] Defines a new reusable block from supplied geometry and attribute definitions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Name for the new block definition. Must not already exist."
+          },
+          "base_point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Block origin [x, y] in the geometry's own coordinate space. Default [0, 0]."
+          },
+          "entities": {
+            "type": "array",
+            "description": "Geometry making up the block, positioned relative to base_point. Each item is an object shaped exactly like autocad_create_entity's arguments (entity_type plus that type's fields: line/circle/arc/text/mtext/polyline — 'hatch' and 'block' are not supported inside a block definition).",
+            "items": {
+              "type": "object"
+            }
+          },
+          "attribute_defs": {
+            "type": "array",
+            "description": "Attribute (ATTDEF) definitions for the block, e.g. ROOM-ID, AREA tags.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag": {
+                  "type": "string",
+                  "description": "Attribute tag name (required)."
+                },
+                "prompt": {
+                  "type": "string",
+                  "description": "Insertion prompt. Defaults to the tag."
+                },
+                "default_value": {
+                  "type": "string",
+                  "description": "Default text value. Default ''."
+                },
+                "x": {
+                  "type": "number",
+                  "description": "Attribute position X, relative to base_point."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Attribute position Y, relative to base_point."
+                },
+                "height": {
+                  "type": "number",
+                  "description": "Text height. Default 2.5.",
+                  "default": 2.5
+                },
+                "invisible": {
+                  "type": "boolean",
+                  "description": "Hide this attribute's text. Default false.",
+                  "default": false
+                },
+                "constant": {
+                  "type": "boolean",
+                  "description": "If true, every insert gets default_value and it can't be overridden. Default false.",
+                  "default": false
+                }
+              },
+              "required": [
+                "tag"
+              ]
+            }
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_delete_entity",
+      "description": "[Pro] Permanently deletes one entity by handle.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "Hex handle of the entity to delete."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      }
+    },
+    {
+      "name": "autocad_move_entity",
+      "description": "[Pro] Moves an entity by a specified offset.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "Hex handle of the entity to move."
+          },
+          "dx": {
+            "type": "number",
+            "description": "Delta X (drawing units)."
+          },
+          "dy": {
+            "type": "number",
+            "description": "Delta Y (drawing units)."
+          },
+          "dz": {
+            "type": "number",
+            "description": "Delta Z. Default 0.",
+            "default": 0
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handle",
+          "dx",
+          "dy"
+        ]
+      }
+    },
+    {
+      "name": "autocad_update_entity",
+      "description": "[Pro] Updates an existing entity's layer, color, text, linetype, lineweight, text height, rotation, scale, or text style.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "Hex handle of the entity to modify."
+          },
+          "layer": {
+            "type": "string",
+            "description": "New layer (created if missing)."
+          },
+          "color_index": {
+            "type": "integer",
+            "description": "New ACI color (1-255). Use 256 for ByLayer.",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "text": {
+            "type": "string",
+            "description": "New text for DBText, MText, or AttributeReference."
+          },
+          "linetype": {
+            "type": "string",
+            "description": "Name of an already-loaded linetype (see autocad_get_linetypes)."
+          },
+          "lineweight": {
+            "type": "integer",
+            "description": "AutoCAD lineweight in hundredths of a mm (25 = 0.25 mm); -1 ByLayer, -2 ByBlock, -3 default."
+          },
+          "linetype_scale": {
+            "type": "number",
+            "description": "Per-entity linetype scale."
+          },
+          "text_height": {
+            "type": "number",
+            "description": "New text height (DBText/MText/attribute)."
+          },
+          "rotation": {
+            "type": "number",
+            "description": "Absolute rotation in degrees (DBText, MText, block insert)."
+          },
+          "scale": {
+            "type": "number",
+            "description": "Uniform scale factor for a block insert (> 0)."
+          },
+          "text_style": {
+            "type": "string",
+            "description": "Name of an existing text style (see autocad_get_text_styles)."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      }
+    },
+    {
+      "name": "autocad_update_block_attributes",
+      "description": "[Pro] Updates attribute values on a placed block instance.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_handle": {
+            "type": "string",
+            "description": "Hex handle of the block insert (type BlockReference in entity list)."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Map of attribute tag → new text value. Tag names match the block definition (see autocad_get_block_attributes). Example: {\"ROOM\": \"105\", \"AREA\": \"12.5\"}."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_handle",
+          "attributes"
+        ]
+      }
+    },
+    {
+      "name": "autocad_zoom_to_entities",
+      "description": "Zooms and highlights the viewport to matching entities for visual confirmation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hex handles to zoom to (e.g. ['1A3F', '2B4C'])."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Zoom to all entities on this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Zoom to entities of this type only, e.g. 'BlockReference', 'DBText'."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Zoom to insertions of this block only."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Zoom to entities whose text contains this substring."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max entities considered in filter mode (default 1000).",
+            "default": 1000
+          },
+          "margin": {
+            "type": "number",
+            "description": "Fractional padding around the matched geometry's bounding box. Default 0.1 (10%).",
+            "default": 0.1
+          },
+          "highlight": {
+            "type": "boolean",
+            "description": "Also select the matched entities in the AutoCAD UI. Default true.",
+            "default": true
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_drawing_health",
+      "description": "Read-only audit reporting unused layers/blocks, entities left on layer 0, and explicit (non-ByLayer) color overrides.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_create_layer",
+      "description": "[Pro] Creates a new layer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New layer name."
+          },
+          "color_index": {
+            "type": "integer",
+            "description": "ACI color (1-255). Omit for AutoCAD's default (white/black, index 7).",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "linetype": {
+            "type": "string",
+            "description": "Name of an already-loaded linetype, e.g. 'DASHED'. Omit for Continuous."
+          },
+          "lineweight": {
+            "type": "integer",
+            "description": "AutoCAD lineweight in hundredths of a mm (e.g. 25 = 0.25mm). Must be a valid AutoCAD lineweight value."
+          },
+          "plottable": {
+            "type": "boolean",
+            "description": "Whether the layer plots. Default true."
+          },
+          "description": {
+            "type": "string",
+            "description": "Layer description text."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_update_layer",
+      "description": "[Pro] Updates properties of an existing layer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the layer to update."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "Rename the layer to this. Fails if a layer with that name already exists."
+          },
+          "color_index": {
+            "type": "integer",
+            "description": "New ACI color (1-255).",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "linetype": {
+            "type": "string",
+            "description": "Name of an already-loaded linetype to assign."
+          },
+          "lineweight": {
+            "type": "integer",
+            "description": "AutoCAD lineweight in hundredths of a mm."
+          },
+          "is_on": {
+            "type": "boolean",
+            "description": "True = layer visible (on), false = off."
+          },
+          "is_frozen": {
+            "type": "boolean",
+            "description": "Freeze/thaw the layer."
+          },
+          "is_locked": {
+            "type": "boolean",
+            "description": "Lock/unlock the layer."
+          },
+          "is_plottable": {
+            "type": "boolean",
+            "description": "Whether the layer plots."
+          },
+          "description": {
+            "type": "string",
+            "description": "New layer description text."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_batch_update_entities",
+      "description": "[Pro] Applies a layer and/or color change to every entity matching given filters in one call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hex handles to update directly. If provided, filters below are ignored."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Filter: only entities on this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter: only entities of this type, e.g. 'Line', 'BlockReference'."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Filter: only insertions of this block."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Filter: only entities whose text contains this substring."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max entities affected in filter mode (default 1000).",
+            "default": 1000
+          },
+          "new_layer": {
+            "type": "string",
+            "description": "Target layer to move matched entities to (created if missing)."
+          },
+          "new_color_index": {
+            "type": "integer",
+            "description": "Target ACI color (1-255). Use 256 for ByLayer.",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_rename_layer",
+      "description": "[Pro] Renames a layer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Current layer name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "New layer name."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_rename_block",
+      "description": "[Pro] Renames a block definition; existing insertions update automatically.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Current block definition name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "New block definition name."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_rename_linetype",
+      "description": "[Pro] Renames a linetype already loaded in the drawing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Current linetype name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "New linetype name."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_rename_text_style",
+      "description": "[Pro] Renames a text style.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Current text style name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "New text style name."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_rename_dim_style",
+      "description": "[Pro] Renames a dimension style.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Current dimension style name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "New dimension style name."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_rename_block_attribute_tag",
+      "description": "[Pro] Renames an attribute tag on a block definition and cascades the rename to existing insertions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Block definition name (see autocad_get_blocks)."
+          },
+          "old_tag": {
+            "type": "string",
+            "description": "Current attribute tag."
+          },
+          "new_tag": {
+            "type": "string",
+            "description": "New attribute tag."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_name",
+          "old_tag",
+          "new_tag"
+        ]
+      }
+    },
+    {
+      "name": "autocad_find_replace_text",
+      "description": "[Pro] Finds and replaces text across drawing text and block attribute values, with a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "find": {
+            "type": "string",
+            "description": "Substring to search for."
+          },
+          "replace": {
+            "type": "string",
+            "description": "Replacement text. Default '' (deletes the matched substring)."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Filter: only entities on this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter: only entities of this type, e.g. 'DBText', 'MText', 'BlockReference'."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Filter: only attribute values on insertions of this block."
+          },
+          "case_sensitive": {
+            "type": "boolean",
+            "description": "Case-sensitive match. Default false.",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max matches returned/applied (default 500).",
+            "default": 500
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Preview only, no changes written. Default true — pass false to commit.",
+            "default": true
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "find"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_linetypes",
+      "description": "Lists linetypes loaded in the drawing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_text_styles",
+      "description": "Lists text styles in the drawing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_dim_styles",
+      "description": "Lists dimension styles in the drawing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_batch_create_entities",
+      "description": "[Pro] Creates multiple entities in the drawing in a single call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entities": {
+            "type": "array",
+            "description": "List of entity specs, each shaped like autocad_create_entity's arguments.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "entities"
+        ]
+      }
+    },
+    {
+      "name": "autocad_batch_delete_entities",
+      "description": "[Pro] Deletes every entity matching given filters, with a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hex handles to delete directly. If provided, filters below are ignored."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Filter: only entities on this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter: only entities of this type, e.g. 'Line', 'BlockReference'."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Filter: only insertions of this block."
+          },
+          "text_contains": {
+            "type": "string",
+            "description": "Filter: only entities whose text contains this substring."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max entities affected in filter mode (default 1000).",
+            "default": 1000
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Preview only, nothing deleted. Default true — pass false to commit.",
+            "default": true
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_purge_unused_elements",
+      "description": "[Pro] Erases unused layers, block definitions, linetypes, and/or text styles, with a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include_layers": {
+            "type": "boolean",
+            "description": "Consider unused layers. Default true.",
+            "default": true
+          },
+          "include_blocks": {
+            "type": "boolean",
+            "description": "Consider unreferenced block definitions. Default true.",
+            "default": true
+          },
+          "include_linetypes": {
+            "type": "boolean",
+            "description": "Consider unused linetypes. Default true.",
+            "default": true
+          },
+          "include_text_styles": {
+            "type": "boolean",
+            "description": "Consider unused text styles. Default true.",
+            "default": true
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Preview only, nothing erased. Default true — pass false to commit.",
+            "default": true
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_layouts",
+      "description": "Lists the drawing's layout tabs (Model and paper-space layouts) with paper size, entity and viewport counts, and which tab is active.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_set_current_layout",
+      "description": "Makes a layout the active tab in AutoCAD so zoom and selection can act on its content.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string",
+            "description": "Exact layout name from autocad_get_layouts, or 'Model'."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "layout"
+        ]
+      }
+    },
+    {
+      "name": "autocad_list_documents",
+      "description": "Lists the drawings open in AutoCAD and which one is active.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_set_active_document",
+      "description": "Makes another open drawing the active one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "File name or full path from autocad_list_documents."
+          }
+        },
+        "required": [
+          "document"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_sheet_index",
+      "description": "Lists every sheet (layout) with its title-block attribute values, optional text from chosen layers, paper size, and viewports with scale.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Only report block inserts with this name (e.g. the title block). Default: every insert that carries attributes."
+          },
+          "text_layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Also return DBText/MText on these layers, per sheet (e.g. ['Lay_Plankopf'])."
+          },
+          "max_text_per_sheet": {
+            "type": "integer",
+            "description": "Cap on text strings per sheet. Default 60.",
+            "default": 60
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_update_sheet_attributes",
+      "description": "[Pro] Sets title-block attribute values across many sheets in one call, with a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Title-block name (see autocad_get_sheet_index)."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Tag → value applied on every sheet in scope."
+          },
+          "per_layout": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Layout name → {tag → value}, e.g. {\"A-101\": {\"SHEET_NO\": \"A-101\"}}."
+          },
+          "layouts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limit to these layouts. Default: all paper layouts."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Preview only. Default true — pass false to commit.",
+            "default": true
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "block_name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_update_viewport",
+      "description": "[Pro] Edits a layout viewport: scale, lock, on/off, position and size, shown model point, and per-viewport layer freeze/thaw.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "Hex handle of the viewport."
+          },
+          "scale_denominator": {
+            "type": "number",
+            "description": "100 means 1:100 (preferred way to set scale)."
+          },
+          "custom_scale": {
+            "type": "number",
+            "description": "Raw paper-to-model ratio, e.g. 0.01. Ignored if scale_denominator is given."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Lock or unlock the viewport's display."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Turn the viewport on or off."
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] of the viewport's center on the sheet (paper units)."
+          },
+          "width": {
+            "type": "number",
+            "description": "Viewport width on the sheet (paper units)."
+          },
+          "height": {
+            "type": "number",
+            "description": "Viewport height on the sheet (paper units)."
+          },
+          "view_center": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] model point shown at the viewport center."
+          },
+          "freeze_layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Layers to freeze in this viewport only."
+          },
+          "thaw_layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Layers to thaw in this viewport."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handle"
+        ]
+      }
+    },
+    {
+      "name": "autocad_manage_layout",
+      "description": "[Pro] Creates, copies, renames or deletes a layout tab; delete has a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "copy",
+              "rename",
+              "delete"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Layout name (new name for create/copy; existing layout for rename/delete)."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "[rename] The new name."
+          },
+          "copy_from": {
+            "type": "string",
+            "description": "[copy] The layout to copy."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "[delete] Preview only. Default true.",
+            "default": true
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "action",
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "autocad_get_xrefs",
+      "description": "Lists external references with their path, load status, and whether the file was found.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_manage_xref",
+      "description": "[Pro] Reloads, unloads, detaches, or repaths an external reference; detach has a safe preview (dry-run) mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Xref block name."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "reload",
+              "unload",
+              "detach",
+              "repath"
+            ]
+          },
+          "new_path": {
+            "type": "string",
+            "description": "[repath] New file path for the xref."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "[detach] Preview only. Default true.",
+            "default": true
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "name",
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "autocad_transform_entities",
+      "description": "[Pro] Copies (optionally as an array), rotates, scales, mirrors or offsets entities, in one undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hex handles to transform."
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "copy",
+              "rotate",
+              "scale",
+              "mirror",
+              "offset"
+            ]
+          },
+          "dx": {
+            "type": "number"
+          },
+          "dy": {
+            "type": "number"
+          },
+          "dz": {
+            "type": "number"
+          },
+          "count": {
+            "type": "integer",
+            "description": "[copy] Number of copies (array). Default 1.",
+            "default": 1
+          },
+          "angle": {
+            "type": "number",
+            "description": "[rotate] Degrees, counter-clockwise."
+          },
+          "base_point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[rotate/scale] Pivot [x, y]. Default [0,0]."
+          },
+          "factor": {
+            "type": "number",
+            "description": "[scale] Scale factor (> 0)."
+          },
+          "mirror_axis": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[mirror] Axis line [x1, y1, x2, y2]."
+          },
+          "erase_source": {
+            "type": "boolean",
+            "description": "[mirror] Move the original instead of copying. Default false."
+          },
+          "distance": {
+            "type": "number",
+            "description": "[offset] Offset distance."
+          },
+          "side_point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[offset] A point on the side to offset toward."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": [
+          "handles",
+          "operation"
+        ]
+      }
+    },
+    {
+      "name": "autocad_measure_totals",
+      "description": "Totals length and (for closed shapes) area per layer or entity type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Only this layer."
+          },
+          "type": {
+            "type": "string",
+            "description": "Only this entity type (Line, Polyline, Hatch...)."
+          },
+          "block_name": {
+            "type": "string",
+            "description": "Only inserts of this block."
+          },
+          "include_by_type": {
+            "type": "boolean",
+            "description": "Also break totals down by entity type. Default false."
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_closed_areas",
+      "description": "Lists closed polylines, circles and hatches with their area, perimeter and center.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "e.g. 'Polyline' to skip hatches and circles."
+          },
+          "min_area": {
+            "type": "number",
+            "description": "Ignore shapes smaller than this (drawing units²)."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "How many to return. Default 50.",
+            "default": 50
+          },
+          "include_hatches": {
+            "type": "boolean",
+            "description": "Default true.",
+            "default": true
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_get_extents",
+      "description": "Returns the bounding box of selected or filtered entities.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "layer": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "block_name": {
+            "type": "string"
+          },
+          "text_contains": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "default": 1000
+          },
+          "per_entity": {
+            "type": "boolean",
+            "default": false
+          },
+          "space": {
+            "type": "string",
+            "description": "Which drawing space to read/write. Default 'model' (Model Space). Use a layout name from autocad_get_layouts (e.g. 'Layout1', 'A-101') for paper space, 'current' for whichever tab is active, 'paper' for the active (or first) layout, or 'all' to cover Model Space plus every layout (read/filter/replace tools only — not valid for create, zoom, or select). Entity handles are drawing-wide, so handle-based tools work in any space without this.",
+            "default": "model"
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_measure_distance",
+      "description": "Measures the distance between two entities or two points.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle1": {
+            "type": "string"
+          },
+          "handle2": {
+            "type": "string"
+          },
+          "p1": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "p2": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_export_pdf",
+      "description": "[Pro] Plots layouts to a multi-page PDF file on the user's disk using AutoCAD's built-in plot engine.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layouts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Layout names, or ['all'] (default) for every paper layout."
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Destination .pdf. Default: next to the DWG (or Documents\\Uchuva Exports)."
+          },
+          "model_area": {
+            "type": "string",
+            "enum": [
+              "extents",
+              "display"
+            ],
+            "description": "[Model only] What to plot. Default extents."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "autocad_export_view_image",
+      "description": "[Pro] Plots a layout or Model Space to a PNG file on the user's disk and returns the image to the AI assistant.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string",
+            "description": "Layout name or 'Model'. Default 'Model'.",
+            "default": "Model"
+          },
+          "width_px": {
+            "type": "integer",
+            "description": "Approximate image width in pixels (nearest available size). Default 1600.",
+            "default": 1600
+          },
+          "model_area": {
+            "type": "string",
+            "enum": [
+              "extents",
+              "display"
+            ],
+            "default": "extents"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Where to keep the PNG. Default: a temp folder."
+          },
+          "document": {
+            "type": "string",
+            "description": "Which open drawing to act on (file name or full path from autocad_list_documents). Default: the active drawing. Read tools work on any open drawing; edits, zoom and selection only run on the active one — switch with autocad_set_active_document."
+          }
+        },
+        "required": []
+      }
+    }
+  ],
+  "resources": [],
+  "prompts": [
+    {
+      "name": "autocad_read_drawing_overview",
+      "description": "Guided workflow for reading drawing metadata, summaries, layers/blocks, and entities."
+    },
+    {
+      "name": "autocad_edit_block_attributes_flow",
+      "description": "Guided workflow for discovering block attribute tags and safely updating their values."
+    }
+  ],
+  "external_endpoints": [
+    {
+      "domain": "api.gumroad.com",
+      "protocol": "https",
+      "purpose": "Runtime: Pro license verification on activation and about once a day while online. Only the license key and our product ID are sent; no drawing content or AutoCAD data.",
+      "initiated_by": "Uchuva.AcadMcp.dll (the AutoCAD plugin), not the MCP server process."
+    },
+    {
+      "domain": "https://uchuvalab.com",
+      "protocol": "https",
+      "purpose": "Runtime: the ribbon's Website button opens this page in the user's default browser. The plugin itself sends no data to it.",
+      "initiated_by": "The user clicking the Website button (opened in the browser)."
+    },
+    {
+      "domain": "https://www.uchuvalab.com/help-me-1/uchuva-cad-mcp",
+      "protocol": "https",
+      "purpose": "Runtime: F1 help on the ribbon buttons opens this online help page in the user's default browser. The plugin itself sends no data to it.",
+      "initiated_by": "The user pressing F1 over a Uchuva ribbon button (opened in the browser)."
+    },
+    {
+      "domain": "pypi.org",
+      "protocol": "https",
+      "purpose": "Install time only: the installer downloads the MCP server's pinned Python dependencies (locked by hash in uv.lock). Nothing about the user's drawings or license is sent.",
+      "initiated_by": "The Uchuva installer (uv.exe), at install or update time only; not the plugin or the MCP server at runtime."
+    },
+    {
+      "domain": "files.pythonhosted.org",
+      "protocol": "https",
+      "purpose": "Install time only: package files for the dependencies listed on pypi.org. Nothing about the user's drawings or license is sent.",
+      "initiated_by": "The Uchuva installer (uv.exe), at install or update time only."
+    },
+    {
+      "domain": "github.com",
+      "protocol": "https",
+      "purpose": "Install time only: release downloads of a Python interpreter, if the computer has no suitable Python. Nothing about the user's drawings or license is sent.",
+      "initiated_by": "The Uchuva installer (uv.exe), at install or update time only."
+    },
+    {
+      "domain": "localhost:8767",
+      "protocol": "http",
+      "purpose": "Local only, not an external endpoint: the connection between the MCP server and the plugin on the user's own computer. It refuses any connection that does not come from this computer and requires a per-install access token.",
+      "initiated_by": "The local MCP server process."
+    }
+  ],
+  "autodesk_apis_used": [
+    "Autodesk.AutoCAD.ApplicationServices / ApplicationServices.Core — active document, application context, system variables",
+    "Autodesk.AutoCAD.DatabaseServices — reading and writing entities, layers, blocks, and symbol tables",
+    "Autodesk.AutoCAD.EditorInput — selection and viewport (zoom) control",
+    "Autodesk.AutoCAD.Geometry — geometric calculations",
+    "Autodesk.AutoCAD.Colors — ACI color handling",
+    "Autodesk.AutoCAD.PlottingServices — plot engine used to write PDF and PNG exports to the user's own disk",
+    "Autodesk.AutoCAD.Runtime — command registration",
+    "Autodesk.Windows (AcWindows) — ribbon UI",
+    "Autodesk.AutoCAD.Customization (AcCui) — build-time only, to generate the bundled partial CUIX ribbon file; not loaded at runtime by the shipped plugin"
+  ],
+  "ai_llm_providers": [
+    {
+      "provider": "User-configured MCP client (e.g. Anthropic Claude Desktop, Claude Code, or any other MCP-compatible AI assistant the user installs)",
+      "data_sent": "Drawing data returned by the tools above (entities, layers, blocks, attributes, text) — only when the user's own AI assistant calls a tool. Uchuva does not select, control, or forward this data to any AI provider; the destination is whichever MCP client the user has installed and configured.",
+      "user_consent": "Implicit in the user's own choice to install and configure an MCP client against this server; no additional data flow exists beyond what the standard MCP protocol defines."
+    }
+  ]
+}

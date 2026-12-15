@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Email support
+    url: mailto:info@uchuvalab.com
+    about: Prefer email? Write to info@uchuvalab.com.
+  - name: Help and troubleshooting
+    url: https://www.uchuvalab.com/help-me-1/uchuva-cad-mcp
+    about: Common problems and fixes.
