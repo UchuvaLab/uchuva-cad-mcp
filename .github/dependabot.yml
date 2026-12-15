@@ -1,0 +1,12 @@
+﻿version: 2
+updates:
+  # The local MCP server's Python packages (locked in mcp-server/uv.lock)
+  - package-ecosystem: "uv"
+    directory: "/mcp-server"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
